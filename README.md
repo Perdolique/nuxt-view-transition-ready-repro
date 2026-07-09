@@ -1,75 +1,37 @@
-# Nuxt Minimal Starter
+# Nuxt ViewTransition.ready rejection reproduction
 
-Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
+Minimal reproduction for an unhandled `ViewTransition.ready` rejection in Nuxt 4.
 
-## Setup
+## Steps to reproduce
 
-Make sure to install dependencies:
+1. Install dependencies with `pnpm install`.
+2. Start the application with `pnpm dev`.
+3. Open the browser console.
+4. Navigate between **Home** and **Target**.
 
-```bash
-# npm
-npm install
+The client plugin calls the public `transition.skipTransition()` method from
+Nuxt's `page:view-transition:start` hook. The route changes successfully, but
+the browser reports an unhandled `AbortError` from `ViewTransition.ready`.
 
-# pnpm
-pnpm install
+## Expected behavior
 
-# yarn
-yarn install
+Nuxt should treat a skipped visual transition as progressive enhancement. The
+route should change without an unhandled promise rejection.
 
-# bun
-bun install
+## Actual behavior
+
+The route changes, but the console reports an error similar to:
+
+```text
+Uncaught (in promise) AbortError: Transition was skipped
 ```
 
-## Development Server
+Nuxt handles `transition.finished`, but does not mark `transition.ready` as
+handled. The View Transitions specification notes that `ready` rejections cause
+`unhandledrejection` events unless a handler is attached.
 
-Start the development server on `http://localhost:3000`:
+## Environment
 
-```bash
-# npm
-npm run dev
-
-# pnpm
-pnpm dev
-
-# yarn
-yarn dev
-
-# bun
-bun run dev
-```
-
-## Production
-
-Build the application for production:
-
-```bash
-# npm
-npm run build
-
-# pnpm
-pnpm build
-
-# yarn
-yarn build
-
-# bun
-bun run build
-```
-
-Locally preview production build:
-
-```bash
-# npm
-npm run preview
-
-# pnpm
-pnpm preview
-
-# yarn
-yarn preview
-
-# bun
-bun run preview
-```
-
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
+- Nuxt 4.4.8
+- Vue 3.5.39
+- Vue Router 5.1.0
